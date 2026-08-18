@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 
 	"termduty/internal/domain"
 )
@@ -66,10 +67,15 @@ func scanAudit(sc rowScanner) (domain.AuditEntry, error) {
 	e.At = parseTS(sql.NullString{String: at, Valid: at != ""})
 	if detail != "" {
 		if err := decodeAuditDetail(detail, &e.Detail); err != nil {
-			e.Detail = map[string]any{"_corrupt": true}
+			return domain.AuditEntry{}, auditDetailError(e.ID, err)
 		}
 	}
 	return e, nil
+}
+
+func auditDetailError(id string, err error) error {
+	if id == "" { return err }
+	return fmt.Errorf("audit %s detail: %w", id, err)
 }
 
 func decodeAuditDetail(raw string, dst *map[string]any) error {
