@@ -65,7 +65,13 @@ func scanAudit(sc rowScanner) (domain.AuditEntry, error) {
 	e.Role = domain.Role(role)
 	e.At = parseTS(sql.NullString{String: at, Valid: at != ""})
 	if detail != "" {
-		_ = json.Unmarshal([]byte(detail), &e.Detail)
+		if err := decodeAuditDetail(detail, &e.Detail); err != nil {
+			e.Detail = map[string]any{"_corrupt": true}
+		}
 	}
 	return e, nil
+}
+
+func decodeAuditDetail(raw string, dst *map[string]any) error {
+	return json.Unmarshal([]byte(raw), dst)
 }
